@@ -28,9 +28,8 @@ public final class AerialScreensaverActivity extends ScreensaverActivity {
         if (entry == null) {
             // API 17–25 cannot snapshot Home with PixelCopy. Show a real wallpaper while the first
             // multi-minute video download runs, then replace the bundled still with the current one.
-            try (java.io.InputStream input = getAssets().open("wallpaper_default_preview.jpg")) {
-                fallback.setImageBitmap(android.graphics.BitmapFactory.decodeStream(input));
-            } catch (java.io.IOException ignored) { }
+            fallback.setImageBitmap(android.graphics.BitmapFactory.decodeResource(
+                    getResources(), R.raw.wallpaper_default_preview));
         }
         entryFrame = null;
         fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
