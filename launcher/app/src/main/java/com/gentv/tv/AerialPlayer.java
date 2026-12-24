@@ -40,6 +40,7 @@ final class AerialPlayer implements TextureView.SurfaceTextureListener {
     interface Listener {
         void onFrame(AerialCaptions captions, int positionMs);
         void onPosition(int positionMs);
+        void onLoading(int message);
     }
     private static final class Film {
         final String url;
@@ -110,6 +111,7 @@ final class AerialPlayer implements TextureView.SurfaceTextureListener {
         cacheReady = false;
         cancelled = new AtomicBoolean(false);
         downloadFailures = 0;
+        loading(R.string.screensaver_aerial_loading);
         // Reuse a full cache; only fill empty slots, rather than rotating network downloads.
         warmCache();
         if (surface != null && surface.isValid()) play();
@@ -148,8 +150,10 @@ final class AerialPlayer implements TextureView.SurfaceTextureListener {
                 if (!token.get()) {
                     Log.w("GenTV.Aerial", "Cache fill failed; keeping the current video or image", error);
                     handler.post(() -> {
-                    if (!token.get() && active && ++downloadFailures < 3)
-                        handler.postDelayed(downloadRetry, 60_000);
+                        if (!token.get() && active) {
+                            loading(R.string.screensaver_aerial_retrying);
+                            if (++downloadFailures < 3) handler.postDelayed(downloadRetry, 60_000);
+                        }
                     });
                 }
             } finally {
@@ -265,10 +269,15 @@ final class AerialPlayer implements TextureView.SurfaceTextureListener {
         if (position < ScreensaverInfo.SHOW_MS) handler.postDelayed(progress, 250);
     }
 
+    private void loading(int message) {
+        if (listener != null) listener.onLoading(message);
+    }
+
     private void failed(ExoPlayer failed) {
         if (failed == null || player != failed) return;
         android.util.Log.w("GenTV.Aerial", "Video unavailable; using screensaver image");
         showFallback();
+        loading(R.string.screensaver_aerial_retrying);
         release();
         // Bad local files are excluded this session; never repeatedly redownload an undecodable film.
         if (currentFilm != null) { badFilms.add(currentFilm); round.remove(currentFilm); }

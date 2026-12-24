@@ -10,7 +10,9 @@ def debugSigningFile = new File(debugSigningDir, 'signing.properties')
 def debugKeystore = new File(debugSigningDir, 'gentv-debug.p12')
 def debugSecrets = new Properties()
 if (debugSigningFile.isFile()) debugSigningFile.withInputStream { debugSecrets.load(it) }
-def expectedDebugCertificate = '88b8409533707c53011bb80b869869e6d58c400046cc814a09c5f7e07cc8a521'
+// Personal Android 6 compatibility builds reuse the debug identity already installed on the test TV,
+// so a tagged APK can update it without clearing GenTV's settings and wallpaper data.
+def expectedDebugCertificate = '4c2d08e4c0d66823d3e7bccf95d9327e98804f8467f66bb8be0e1ee4972d2eb1'
 def nativeRoutesTest = providers.gradleProperty('gentvNativeRoutesTest').orNull == 'true'
 // GitHub Actions uses the Android debug key when the shared signing files are absent.
 def useLocalDebugKeystore = providers.environmentVariable('GITHUB_ACTIONS').orNull == 'true' &&

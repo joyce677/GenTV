@@ -652,15 +652,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         boolean dockKind = dockRow && (singleRow || position < dockSize);
         h.name.setVisibility(dockKind && restNameAlpha == 0f ? View.INVISIBLE : View.VISIBLE);
         boolean focused = h.card.isFocused();   // a rebind after reload() can hit the focused tile
-        h.name.setAlpha(focused ? 1f : restNameAlpha);
-        h.card.setScaleX(focused && animations ? focusScale() : 1f);
-        h.card.setScaleY(focused && animations ? focusScale() : 1f);
-        h.card.setTranslationY(focused && advancedEffects ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
-        if (android.os.Build.VERSION.SDK_INT >= 21) {
-            h.card.setTranslationZ(focused && advancedEffects ? 8f * ctx.getResources().getDisplayMetrics().density : 0f);
-        }
-        h.banner.setScaleX(focused && advancedEffects ? 1.035f : 1f);
-        h.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
+        applyFocusState(h, focused);
         // A fully opaque banner covers the whole card (centerCrop), so the card's own fill under it is drawn for
         // nothing on every frame; keep it under banners with transparent parts and under icon tiles.
         h.card.setBackground(e.banner != null && e.banner.getOpacity() == PixelFormat.OPAQUE ? null : h.cardBackground);
@@ -987,6 +979,39 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     float focusScale() {
         return !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
+    }
+
+    /** A TV may pause a ViewPropertyAnimator halfway through while its Home screen saver opens. */
+    void settleAttachedAnimations(RecyclerView grid) {
+        if (grid == null) return;
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            RecyclerView.ViewHolder holder = grid.getChildViewHolder(grid.getChildAt(i));
+            if (!(holder instanceof Holder)) continue;
+            Holder tile = (Holder) holder;
+            tile.card.animate().cancel();
+            tile.banner.animate().cancel();
+            tile.name.animate().cancel();
+            tile.card.setLayerType(View.LAYER_TYPE_NONE, null);
+            applyFocusState(tile, tile.card.isFocused());
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                tile.card.setClipToOutline(true);
+                tile.card.invalidateOutline();
+            }
+            tile.card.invalidate();
+        }
+    }
+
+    private void applyFocusState(Holder tile, boolean focused) {
+        float scale = focused && animations ? focusScale() : 1f;
+        float density = ctx.getResources().getDisplayMetrics().density;
+        tile.name.setAlpha(focused ? 1f : restNameAlpha);
+        tile.card.setScaleX(scale);
+        tile.card.setScaleY(scale);
+        tile.card.setTranslationY(focused && advancedEffects ? -4f * density : 0f);
+        if (android.os.Build.VERSION.SDK_INT >= 21)
+            tile.card.setTranslationZ(focused && advancedEffects ? 8f * density : 0f);
+        tile.banner.setScaleX(focused && advancedEffects ? 1.035f : 1f);
+        tile.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
     }
 
     private float artworkScale() {

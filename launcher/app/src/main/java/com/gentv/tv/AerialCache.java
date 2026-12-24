@@ -3,6 +3,8 @@ package com.gentv.tv;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLSocketFactory;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -252,7 +254,13 @@ class AerialCache {
     }
     // Production catalogue already restricts addresses to Apple's HTTPS host. Kept overridable for HTTP fixtures.
     HttpURLConnection open(String url) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        URL address = new URL(url);
+        HttpURLConnection c = (HttpURLConnection) address.openConnection();
+        SSLSocketFactory apple = LegacyTrust.aerialSocketFactory();
+        if (apple != null && c instanceof HttpsURLConnection
+                && "sylvan.apple.com".equalsIgnoreCase(address.getHost())) {
+            ((HttpsURLConnection) c).setSSLSocketFactory(apple);
+        }
         c.setConnectTimeout(8000); c.setReadTimeout(10000);
         return c;
     }

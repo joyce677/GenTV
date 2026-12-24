@@ -538,6 +538,7 @@ public final class FileTransferActivity extends Activity {
                     ready.start();
                 });
             } catch (Exception | OutOfMemoryError failure) {
+                Log.w(TAG, "Cannot start file receiver", failure);
                 if (candidate != null) candidate.close();
                 ProductEvents.send(FileTransferActivity.this, "file_transfer", "step", "start", "result", "unavailable");
                 main.post(() -> { if (current(request)) showStatus(getString(R.string.file_transfer_unavailable), ALERT, false); });
@@ -591,8 +592,9 @@ public final class FileTransferActivity extends Activity {
     }
 
     private ReceivedFiles openStorage() throws java.io.IOException {
-        // App-owned external storage needs no broad storage permission from KitKat onward.
-        File external = Build.VERSION.SDK_INT >= 19 ? getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) : null;
+        // Android 6 TV firmware may deny an app without the legacy storage group writes under Android/data.
+        // Keep older receivers in private storage; FileProvider still grants each opened file to its viewer.
+        File external = Build.VERSION.SDK_INT >= 24 ? getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) : null;
         return new ReceivedFiles(new File(external != null ? external : getFilesDir(), "received"));
     }
 

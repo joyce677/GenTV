@@ -46,6 +46,8 @@
     <string name="storage_gb_whole">%1$.0f GB</string>
     <string name="storage_gb_decimal">%1$.1f GB</string>
     <string name="dream_name">Clock</string>
+    <string name="screensaver_aerial_loading">Loading aerial screensaver… This may take a while the first time.</string>
+    <string name="screensaver_aerial_retrying">Aerial video is taking longer than expected. Retrying…</string>
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN off</string>
     <string name="home_settings">Choose default home</string>

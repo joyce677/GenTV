@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -125,7 +126,8 @@ final class VideoWallpaperPlayer implements TextureView.SurfaceTextureListener {
     private void holdFrame(boolean wasActive) {
         // Keep the last video frame behind Home while another page is open. Without it the
         // saved still preview flashes until ExoPlayer renders its first frame on return.
-        if (heldBitmap == null && wasActive && video.isAvailable() && video.getAlpha() > 0f) {
+        if (heldBitmap == null && wasActive && VideoWallpaperFramePolicy.canCaptureTextureFrame(Build.VERSION.SDK_INT)
+                && video.isAvailable() && video.getAlpha() > 0f) {
             try {
                 Bitmap frame = video.getBitmap(holdWidth, holdHeight);
                 if (frame != null) {
@@ -150,13 +152,17 @@ final class VideoWallpaperPlayer implements TextureView.SurfaceTextureListener {
     Bitmap frameForBlur() {
         if (!active) return null;
         try {
+            if (paused || !VideoWallpaperFramePolicy.canCaptureTextureFrame(Build.VERSION.SDK_INT)) return heldFrame(192, 108);
             if (video.getVisibility() == View.VISIBLE && video.getAlpha() >= 1f
                     && video.isAvailable()) return video.getBitmap(192, 108);
-            if (heldBitmap != null && !heldBitmap.isRecycled())
-                return Bitmap.createScaledBitmap(heldBitmap, 192, 108, true);
-            return null;
+            return heldFrame(192, 108);
         }
         catch (Exception | OutOfMemoryError ignored) { return null; }
+    }
+
+    private Bitmap heldFrame(int width, int height) {
+        return heldBitmap == null || heldBitmap.isRecycled()
+                ? null : Bitmap.createScaledBitmap(heldBitmap, width, height, true);
     }
 
     /**
@@ -166,10 +172,11 @@ final class VideoWallpaperPlayer implements TextureView.SurfaceTextureListener {
     Bitmap thumbnailFrame() {
         if (!active) return null;
         try {
+            if (paused || !VideoWallpaperFramePolicy.canCaptureTextureFrame(Build.VERSION.SDK_INT))
+                return heldFrame(WallpaperThumbnail.WIDTH, WallpaperThumbnail.HEIGHT);
             if (video.getVisibility() == View.VISIBLE && video.getAlpha() >= 1f && video.isAvailable())
                 return video.getBitmap(WallpaperThumbnail.WIDTH, WallpaperThumbnail.HEIGHT);
-            if (heldBitmap != null && !heldBitmap.isRecycled())
-                return Bitmap.createScaledBitmap(heldBitmap, WallpaperThumbnail.WIDTH, WallpaperThumbnail.HEIGHT, true);
+            return heldFrame(WallpaperThumbnail.WIDTH, WallpaperThumbnail.HEIGHT);
         } catch (RuntimeException | OutOfMemoryError ignored) { }
         return null;
     }
@@ -179,7 +186,8 @@ final class VideoWallpaperPlayer implements TextureView.SurfaceTextureListener {
      * screen, so Home, its blurred backdrop and the Control Center no longer flash or show green.
      */
     private void repairPreview() {
-        if (closed || !active || preview == null || player == null) return;
+        if (closed || !active || preview == null || player == null
+                || !VideoWallpaperFramePolicy.canCaptureTextureFrame(Build.VERSION.SDK_INT)) return;
         try {
             PREVIEW_WORKER.execute(checkPlaybackPreview(new WeakReference<>(this), new WeakReference<>(player),
                     file, preview, context.getApplicationContext()));

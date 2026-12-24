@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="screensaver_aerial_loading">正在加载航拍屏保…首次加载可能需要一些时间。</string>
+    <string name="screensaver_aerial_retrying">航拍视频加载时间较长，正在重试…</string>
     <string name="app_name">GenTV</string>
     <string name="inputs">输入源</string>
     <string name="native_source_panel">原厂信号源</string>

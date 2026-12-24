@@ -1,6 +1,7 @@
 package com.gentv.tv;
 
 import android.app.Activity;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
@@ -121,7 +122,9 @@ abstract class ScreensaverActivity extends Activity {
         if (leaving || isFinishing()) return;
         leaving = true;
         pauseScene();
-        if (!CompatApi.animatorsEnabled()) {
+        // Android 6 TV TextureView compositors can keep the translucent video layer above Home during this fade.
+        // Finish on key-up there instead of blending two hardware-composited scenes over a stalled frame.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.M || !CompatApi.animatorsEnabled()) {
             exitFaded = true;
             if (!wakeKeyHeld) finishWithoutAnimation();
             return;

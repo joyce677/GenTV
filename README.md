@@ -47,7 +47,13 @@
 
 适用于小米、Redmi、TCL、雷鸟、海信、Vidda、创维、酷开、索尼、飞利浦等品牌的 Android 电视，以及 Google TV、电视盒子和投影仪（具体限制见[兼容机型](#devices)）。
 
-官方渠道只有 [gentv.me](https://www.gentv.me/) 和本仓库。
+GenTV 官方发布渠道是 [gentv.me](https://www.gentv.me/) 和 [Elaine-Lynn/GenTV](https://github.com/Elaine-Lynn/GenTV)；本仓库是用于 Android 6 兼容验证的个人构建副本。
+
+### 个人 Android TV 兼容构建
+
+本仓库电视版 APK 的最低安装版本是 **Android 4.2（API 17）**。本次个人适配版已在小米 MiTV4-ANSM0、**Android 6.0.1（API 23）**实机验证，包含在线壁纸、航拍屏保和局域网文件传送；低于 API 23 的设备尚未实机验证。手机遥控版仍要求 **Android 8.0（API 26）或以上**。推送 `v*-android6.*` 标签会由 GitHub Actions 构建并发布电视 APK：[个人兼容版本](https://github.com/joyce677/GenTV/releases)。
+
+Android 4.2/API 17 是电视版声明的最低安装版本，不代表所有旧系统设备均已实机验证。
 
 <sub>本页动图录制自 gentv.me 官网展示，画面是基于开发版界面截图合成的场景，不代表每台电视的实际效果。第三方应用名称和图标归各自所有者，仅用于展示它们在 GenTV 中的样子。</sub>
 
@@ -236,7 +242,7 @@ GenTV 的电视桌面和机型清单来自电脑脚本方案（见[项目来源]
 | **只有 U 盘** | [U 盘安装](#install-usb) |
 | **三星（Tizen）、LG（webOS）、海信 VIDAA 电视** | GenTV 装不了，[原因看这里](#non-android) |
 
-手机 App 需要 **Android 8.0（API 26）或以上**，手机引导安装目前面向 Android 8 及以上的电视。电视桌面的源码已经可以构建到 **Android 4.2（API 17）**，但这条兼容路径还没有在 Android 4.2 实机上验证过；想测试的话，请用下面的 ADB / 源码构建方式。用手机管理电视，需要先在电视上打开 ADB 调试并授权。
+手机 App 需要 **Android 8.0（API 26）或以上**。电视版最低安装版本为 **Android 4.2（API 17）**；本次个人适配 APK 已在 **Android 6.0.1（API 23）**的小米电视上验证，包含在线壁纸、航拍屏保及局域网文件传送。API 17 到 22 的设备仍需逐台验证。用手机管理电视，需要先在电视上打开 ADB 调试并授权。
 
 <a id="install-phone"></a>
 <a id="install-from-your-phone"></a>

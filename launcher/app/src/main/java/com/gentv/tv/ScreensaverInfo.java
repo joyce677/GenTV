@@ -9,13 +9,20 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 /** Reference-proportioned lower-left clock and place caption; shown once per saver entry. */
-final class ScreensaverInfo extends View implements AerialPlayer.Listener {
+final class ScreensaverInfo extends FrameLayout implements AerialPlayer.Listener {
     static final long SHOW_MS = 8000;
     private final TextPaint clockPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
     private final TextPaint captionPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
     private final boolean chinese;
+    private final ProgressBar loading;
+    private final TextView loadingText;
     private AerialCaptions captions;
     private String clock = "", caption = "";
     private boolean shownOnce;
@@ -32,6 +39,9 @@ final class ScreensaverInfo extends View implements AerialPlayer.Listener {
 
     ScreensaverInfo(Context context) {
         super(context);
+        // The frame also draws the clock and location caption in onDraw; the loading children
+        // are layered above it while the first video is being fetched.
+        setWillNotDraw(false);
         chinese = "zh".equals(CompatApi.locale(getResources().getConfiguration()).getLanguage());
         clockPaint.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
         captionPaint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -39,6 +49,24 @@ final class ScreensaverInfo extends View implements AerialPlayer.Listener {
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         setVisibility(INVISIBLE);
+        loading = new ProgressBar(context, null, android.R.attr.progressBarStyleLarge);
+        loading.setIndeterminate(true);
+        loading.setFocusable(false);
+        loading.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams spinner = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER);
+        spinner.bottomMargin = dp(28);
+        addView(loading, spinner);
+        loadingText = new TextView(context);
+        loadingText.setTextSize(17);
+        loadingText.setTextColor(0xEEFFFFFF);
+        loadingText.setGravity(Gravity.CENTER);
+        loadingText.setShadowLayer(3 * getResources().getDisplayMetrics().density, 0, getResources().getDisplayMetrics().density, 0xB0000000);
+        loadingText.setFocusable(false);
+        loadingText.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams message = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        message.topMargin = dp(48);
+        addView(loadingText, message);
     }
 
     @Override public void onFrame(AerialCaptions captions, int positionMs) {
@@ -52,6 +80,16 @@ final class ScreensaverInfo extends View implements AerialPlayer.Listener {
             setAlpha(0f); animate().alpha(1f).setDuration(600).start();
         }
         postDelayed(hide, SHOW_MS);
+        loading(false);
+    }
+
+    @Override public void onLoading(int message) {
+        if (shownOnce) return;
+        loadingText.setText(message);
+        setContentDescription(getResources().getString(message));
+        setVisibility(VISIBLE);
+        loading.setVisibility(VISIBLE);
+        loadingText.setVisibility(VISIBLE);
     }
 
     @Override public void onPosition(int positionMs) {
@@ -75,6 +113,11 @@ final class ScreensaverInfo extends View implements AerialPlayer.Listener {
     }
 
     void stop() { removeCallbacks(hide); removeCallbacks(tick); animate().cancel(); }
+    private void loading(boolean visible) {
+        loading.setVisibility(visible ? VISIBLE : GONE);
+        loadingText.setVisibility(visible ? VISIBLE : GONE);
+    }
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override protected void onDetachedFromWindow() { stop(); super.onDetachedFromWindow(); }
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);

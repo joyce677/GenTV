@@ -24,6 +24,7 @@ import javax.net.ssl.X509TrustManager;
  */
 final class LegacyTrust {
     private static volatile X509TrustManager installedManager;
+    private static volatile SSLSocketFactory aerialSocketFactory;
 
     private LegacyTrust() {}
 
@@ -45,12 +46,24 @@ final class LegacyTrust {
             X509TrustManager manager = trustManager(store);
             HttpsURLConnection.setDefaultSSLSocketFactory(socketFactory(manager));
             installedManager = manager;
+            if (Build.VERSION.SDK_INT < 24) aerialSocketFactory = appleSocketFactory(context);
         } catch (Throwable error) {
             Log.w("GenTV.Tls", "Legacy trust not installed", error);
         }
     }
 
     static X509TrustManager installedManager() { return installedManager; }
+    static SSLSocketFactory aerialSocketFactory() { return aerialSocketFactory; }
+
+    private static SSLSocketFactory appleSocketFactory(Context context) throws GeneralSecurityException, java.io.IOException {
+        KeyStore store = KeyStore.getInstance(KeyStore.getDefaultType());
+        store.load(null, null);
+        try (InputStream in = context.getResources().openRawResource(R.raw.apple_root_ca)) {
+            X509Certificate root = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in);
+            store.setCertificateEntry("gentv:aerial_apple_root_ca", root);
+        }
+        return socketFactory(trustManager(store));
+    }
 
     static X509TrustManager trustManager(KeyStore store) throws GeneralSecurityException {
         TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());

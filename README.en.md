@@ -45,7 +45,13 @@
 
 You bought the TV once. Its home screen keeps selling to you: sponsored banners, "recommended for you" rows, Premium badges on things you never asked for. GenTV replaces all of that with your own apps on a wallpaper you love. The phone app installs it, tidies up the TV and doubles as a remote. Installing GenTV removes nothing, every change is recorded, and you can switch back whenever you like.
 
-Official channels are only [gentv.me](https://www.gentv.me/) and this repository.
+The official GenTV release channels are [gentv.me](https://www.gentv.me/) and [Elaine-Lynn/GenTV](https://github.com/Elaine-Lynn/GenTV); this repository is a personal build copy for Android 6 compatibility testing.
+
+### Personal Android TV compatibility build
+
+The TV APK's minimum install version is **Android 4.2 (API 17)**. This personal compatibility build was tested on a Xiaomi MiTV4-ANSM0 running **Android 6.0.1 (API 23)**, including online wallpapers, the aerial screensaver and LAN file transfer; devices below API 23 have not been tested on hardware. The phone companion still requires **Android 8.0 (API 26) or later**. Pushing a `v*-android6.*` tag makes GitHub Actions build and publish the TV APK in the [personal compatibility releases](https://github.com/joyce677/GenTV/releases).
+
+Android 4.2/API 17 is the TV app's declared minimum, not a claim that every older device has been tested.
 
 <sub>Animated previews are recorded from the gentv.me showcase. The scenes are composites built from development interface captures, not a promise of how every TV will look. App names and icons belong to their owners and appear only to show how they look in GenTV.</sub>
 
@@ -233,7 +239,7 @@ No root. Switch back any time.
 | **Only a USB drive** | [Install from a USB drive](#install-from-a-usb-drive) |
 | **A Samsung (Tizen), LG (webOS) or Hisense VIDAA TV** | GenTV can't run there: [why](#does-it-work-on-samsung-lg-or-vidaa-tvs) |
 
-The phone app needs **Android 8.0 (API 26) or later**. Its guided TV installation currently targets Android 8 or later. The TV launcher source can now build for **Android 4.2 (API 17)**, but that compatibility path has not yet been validated on an Android 4.2 device; use the direct ADB/source-build route below for testing. Phone management needs the TV's ADB debugging switched on and authorised.
+The phone app needs **Android 8.0 (API 26) or later**. The TV app's minimum install version is **Android 4.2 (API 17)**; this personal compatibility APK was tested on **Android 6.0.1 (API 23)**, including online wallpapers, the aerial screensaver and LAN file transfer. API 17–22 devices still need individual validation. Phone management needs the TV's ADB debugging switched on and authorised.
 
 ### Install from your phone
 

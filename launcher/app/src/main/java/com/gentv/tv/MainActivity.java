@@ -1336,7 +1336,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // A returning window can lay out the dock at a new position while the
         // tile size stays unchanged; align the highlight after that layout.
-        grid.post(this::refitGlass);
+        grid.post(this::restoreHomeFocusAfterResume);
         root.post(this::reopenToolboxIfPending);
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && diya != null) {
@@ -1669,6 +1669,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         childLock.dismiss();
         if(headerResumed) unregisterReceiver(signalReceiver);
         headerResumed=false;
+        settleHomeFocusForPause();
         if(inputSignal!=null)inputSignal.stop();
         root.removeCallbacks(showIdleScreensaver);
         screensaverIdle.pause();
@@ -1676,9 +1677,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         endReorder();   // Home or another app while reordering keeps the order so far
         if (wallpaperPlayer != null) {
             wallpaperPlayer.stop();
+            if (videoWallpaper != null) videoWallpaper.pause();
             // The playing frame is the real picture; the still saved at import may be a blank decoder frame.
             if (videoWallpaper != null) WallpaperThumbnail.fromVideoFrame(this, videoWallpaper.thumbnailFrame());
-            if (videoWallpaper != null) videoWallpaper.pause();
             remoteWallpaper.stop();
             // Small-heap TVs use the already prepared wallpaper preview for other pages.
             // Capturing and blurring a live frame while leaving Home adds avoidable allocations.
@@ -1690,7 +1691,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // as when the Home grid moves to its second screen. onStop releases it if Home
             // actually becomes hidden; small heaps still release it immediately.
             if (videoWallpaper.usesSmallHeap()) videoWallpaper.stop();
-            else videoWallpaper.pause();
             if (videoFrame != null) wallpaperBlurWorker.execute(() -> {
                 try {
                     Bitmap backdrop = WallpaperBlur.fromFrame(videoFrame);
@@ -1871,9 +1871,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }).start();
             return;
         }
+        videoWallpaper.pause();
         Bitmap frame = wallpaperFrameForBlur();
         if (videoWallpaper.usesSmallHeap()) videoWallpaper.stop();
-        else videoWallpaper.pause();
         blurredWallpaper.setAlpha(0f);
         blurredWallpaper.setVisibility(View.VISIBLE);
         renderWallpaperBlur(frame, generation);
@@ -3019,15 +3019,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             ScreensaverActivity.enterTransition(this);
             return;
         }
-        android.graphics.Bitmap frame = android.graphics.Bitmap.createBitmap(
-                Math.max(1, root.getWidth()), Math.max(1, root.getHeight()), android.graphics.Bitmap.Config.ARGB_8888);
         if (Build.VERSION.SDK_INT < 26) {
-            root.draw(new Canvas(frame));
-            AerialScreensaverActivity.setEntryFrame(frame);
+            // A software root.draw cannot preserve API 17-25 hardware outline clipping or the cached focus glass.
+            // Use the opaque old-TV screensaver window's black backing until its first video frame instead.
+            AerialScreensaverActivity.setEntryFrame(null);
             startActivity(new Intent(this, AerialScreensaverActivity.class));
             ScreensaverActivity.enterTransition(this);
             return;
         }
+        android.graphics.Bitmap frame = android.graphics.Bitmap.createBitmap(
+                Math.max(1, root.getWidth()), Math.max(1, root.getHeight()), android.graphics.Bitmap.Config.ARGB_8888);
         try {
             android.view.PixelCopy.request(getWindow(), frame, result -> {
                 if (!headerResumed || !hasWindowFocus() || isFinishing() || isDestroyed()) {
@@ -3279,6 +3280,32 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 || Math.abs(glassTargetX - x) > 1f || Math.abs(glassTargetY - y) > 1f) {
             onTileFocused(pos, card);
         }
+    }
+
+    /** Discard partially cached tile/glass layers while Home is covered, then rebuild focus from the live holder. */
+    private void settleHomeFocusForPause() {
+        if (grid == null || adapter == null) return;
+        adapter.settleAttachedAnimations(grid);
+        if (glass != null) {
+            glass.animate().cancel();
+            if (springX != null) springX.cancel();
+            if (springY != null) springY.cancel();
+            glass.setAlpha(glassShown ? 1f : 0f);
+            glass.setLayerType(View.LAYER_TYPE_NONE, null);
+            glassCardW = -1;
+        }
+    }
+
+    private void restoreHomeFocusAfterResume() {
+        if (!headerResumed || grid == null || adapter == null || glass == null) return;
+        adapter.settleAttachedAnimations(grid);
+        glass.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        glass.invalidate();
+        glassCardW = -1;
+        int position = focusedTilePosition();
+        View focused = getCurrentFocus();
+        if (position >= 0 && focused != null && focused.getId() == R.id.card) onTileFocused(position, focused);
+        else refitGlass();
     }
 
     // ---- top shelf -------------------------------------------------------------------------------
